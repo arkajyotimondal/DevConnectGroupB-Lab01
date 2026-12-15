@@ -33,7 +33,7 @@ public class Project {
     @JoinColumn(name = "owner_id", nullable = false)
     private Developer owner;
 
-    @OneToMany(mappedBy = "project", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "project", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ProjectMember> members = new ArrayList<>();
 
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -55,6 +55,38 @@ public class Project {
 
     public Project() {} // No Arg Constructor required by Spring JPA
 
+    public Long getProjectId() {
+        return projectId;
+    }
+
+    public void setProjectId(Long projectId) {
+        this.projectId = projectId;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public ProjectStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(ProjectStatus status) {
+        this.status = status;
+    }
+
     public Developer getOwner() {
         return owner;
     }
@@ -68,6 +100,29 @@ public class Project {
     }
 
     public void setMembers(List<ProjectMember> members) {
-        this.members = members;
+        if (this.members == null) {
+            this.members = new ArrayList<>();
+        } else {
+            this.members.clear();
+        }
+        if (members != null) {
+            this.members.addAll(members);
+        }
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 }
