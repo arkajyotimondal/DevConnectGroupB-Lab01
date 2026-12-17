@@ -2,13 +2,13 @@ package com.devconnect.DevConnect.service.Impl;
 
 import com.devconnect.DevConnect.dto.skill.CreateSkillRequestDTO;
 import com.devconnect.DevConnect.dto.skill.SkillResponseDTO;
+import com.devconnect.DevConnect.exception.DuplicateResourceException;
+import com.devconnect.DevConnect.exception.ResourceNotFoundException;
 import com.devconnect.DevConnect.model.Skill;
 import com.devconnect.DevConnect.repository.SkillRepository;
 import com.devconnect.DevConnect.service.SkillService;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -35,10 +35,7 @@ public class SkillServiceImpl implements SkillService {
     @Transactional(readOnly = true)
     public SkillResponseDTO getSkillById(Long skillId) {
         Skill skill = skillRepository.findById(skillId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Skill not found with id: " + skillId
-                ));
+                .orElseThrow(() -> new ResourceNotFoundException("Skill", "skillId", skillId));
         return SkillResponseDTO.from(skill);
     }
 
@@ -47,10 +44,7 @@ public class SkillServiceImpl implements SkillService {
     public SkillResponseDTO createSkill(CreateSkillRequestDTO requestDTO) {
         String name = requestDTO.getName().trim();
         if (skillRepository.existsByNameIgnoreCase(name)) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Skill with name '" + name + "' already exists"
-            );
+            throw new DuplicateResourceException("Skill", "name", name);
         }
 
         Skill skill = new Skill(name, requestDTO.getCategory().trim());

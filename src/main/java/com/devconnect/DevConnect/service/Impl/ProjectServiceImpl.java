@@ -5,6 +5,8 @@ import com.devconnect.DevConnect.dto.project.PatchProjectRequestDTO;
 import com.devconnect.DevConnect.dto.project.ProjectMemberRequestDTO;
 import com.devconnect.DevConnect.dto.project.ProjectResponseDTO;
 import com.devconnect.DevConnect.dto.project.UpdateProjectRequestDTO;
+import com.devconnect.DevConnect.exception.DuplicateResourceException;
+import com.devconnect.DevConnect.exception.ResourceNotFoundException;
 import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.model.MemberRole;
 import com.devconnect.DevConnect.model.Project;
@@ -68,10 +70,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Transactional(readOnly = true)
     public List<ProjectResponseDTO> getProjectsByDeveloperId(Long developerId) {
         if (!developerRepository.existsById(developerId)) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Developer not found with id: " + developerId
-            );
+            throw new ResourceNotFoundException("Developer", "developerId", developerId);
         }
         return projectRepository.findProjectsByDeveloperId(developerId)
                 .stream()
@@ -172,18 +171,12 @@ public class ProjectServiceImpl implements ProjectService {
 
     private Project findProjectOrThrow(Long projectId) {
         return projectRepository.findById(projectId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Project not found with id: " + projectId
-                ));
+                .orElseThrow(() -> new ResourceNotFoundException("Project", "projectId", projectId));
     }
 
     private Developer resolveDeveloperOrThrow(Long developerId, String label) {
         return developerRepository.findById(developerId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        label + " not found with id: " + developerId
-                ));
+                .orElseThrow(() -> new ResourceNotFoundException(label, "developerId", developerId));
     }
 
     private void validateUniqueTitleForOwner(String title, Long ownerId, Long excludedProjectId) {
@@ -193,10 +186,7 @@ public class ProjectServiceImpl implements ProjectService {
                         title, ownerId, excludedProjectId);
 
         if (conflict) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Owner developer " + ownerId + " already has a project titled '" + title + "'"
-            );
+            throw new DuplicateResourceException("Project", "title", title);
         }
     }
 
@@ -216,10 +206,7 @@ public class ProjectServiceImpl implements ProjectService {
                 }
                 Long devId = memberReq.getDeveloperId();
                 if (requestedRolesByDevId.containsKey(devId)) {
-                    throw new ResponseStatusException(
-                            HttpStatus.CONFLICT,
-                            "Duplicate member developerId in request: " + devId
-                    );
+                    throw new DuplicateResourceException("ProjectMember", "developerId", devId);
                 }
                 MemberRole role = memberReq.getMemberRole() != null
                         ? memberReq.getMemberRole()
@@ -239,10 +226,7 @@ public class ProjectServiceImpl implements ProjectService {
                     .filter(id -> !resolvedDevelopers.containsKey(id))
                     .collect(Collectors.toList());
             if (!missingDevIds.isEmpty()) {
-                throw new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Member developer(s) not found for id(s): " + missingDevIds
-                );
+                throw new ResourceNotFoundException("Developer", "memberDeveloperIds", missingDevIds);
             }
         }
 

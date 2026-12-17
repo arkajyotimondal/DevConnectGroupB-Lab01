@@ -4,6 +4,8 @@ import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequestDTO;
 import com.devconnect.DevConnect.dto.developer.DeveloperResponseDTO;
 import com.devconnect.DevConnect.dto.developer.PatchDeveloperRequestDTO;
 import com.devconnect.DevConnect.dto.developer.UpdateDeveloperRequestDTO;
+import com.devconnect.DevConnect.exception.DuplicateResourceException;
+import com.devconnect.DevConnect.exception.ResourceNotFoundException;
 import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.model.Skill;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
@@ -192,10 +194,7 @@ public class DeveloperServiceImpl implements DeveloperService {
 
     private Developer findDeveloperOrThrow(Long developerId) {
         return developerRepository.findById(developerId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Developer not found with id: " + developerId
-                ));
+                .orElseThrow(() -> new ResourceNotFoundException("Developer", "developerId", developerId));
     }
 
     private void validateUniqueConstraints(
@@ -209,20 +208,14 @@ public class DeveloperServiceImpl implements DeveloperService {
                 ? developerRepository.existsByEmailIgnoreCase(email)
                 : developerRepository.existsByEmailIgnoreCaseAndDeveloperIdNot(email, excludedDeveloperId);
         if (emailConflict) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "A developer with email '" + email + "' already exists"
-            );
+            throw new DuplicateResourceException("Developer", "email", email);
         }
 
         boolean phoneConflict = excludedDeveloperId == null
                 ? developerRepository.existsByPhoneNumber(phoneNumber)
                 : developerRepository.existsByPhoneNumberAndDeveloperIdNot(phoneNumber, excludedDeveloperId);
         if (phoneConflict) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "A developer with phone number '" + phoneNumber + "' already exists"
-            );
+            throw new DuplicateResourceException("Developer", "phoneNumber", phoneNumber);
         }
 
         if (gitHubUrl != null) {
@@ -230,10 +223,7 @@ public class DeveloperServiceImpl implements DeveloperService {
                     ? developerRepository.existsByGithubInURLIgnoreCase(gitHubUrl)
                     : developerRepository.existsByGithubInURLIgnoreCaseAndDeveloperIdNot(gitHubUrl, excludedDeveloperId);
             if (githubConflict) {
-                throw new ResponseStatusException(
-                        HttpStatus.CONFLICT,
-                        "A developer with GitHub URL '" + gitHubUrl + "' already exists"
-                );
+                throw new DuplicateResourceException("Developer", "gitHubUrl", gitHubUrl);
             }
         }
 
@@ -242,10 +232,7 @@ public class DeveloperServiceImpl implements DeveloperService {
                     ? developerRepository.existsByLinkedInURLIgnoreCase(linkedInUrl)
                     : developerRepository.existsByLinkedInURLIgnoreCaseAndDeveloperIdNot(linkedInUrl, excludedDeveloperId);
             if (linkedInConflict) {
-                throw new ResponseStatusException(
-                        HttpStatus.CONFLICT,
-                        "A developer with LinkedIn URL '" + linkedInUrl + "' already exists"
-                );
+                throw new DuplicateResourceException("Developer", "linkedInUrl", linkedInUrl);
             }
         }
     }
@@ -271,10 +258,7 @@ public class DeveloperServiceImpl implements DeveloperService {
                 .filter(id -> !skillMap.containsKey(id))
                 .collect(Collectors.toList());
         if (!missingIds.isEmpty()) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Skill(s) not found for id(s): " + missingIds
-            );
+            throw new ResourceNotFoundException("Skill", "skillIds", missingIds);
         }
 
         List<Skill> resolved = new ArrayList<>(uniqueIds.size());

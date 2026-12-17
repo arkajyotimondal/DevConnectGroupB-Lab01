@@ -74,7 +74,7 @@ class DevConnectApiIntegrationTests {
         JsonNode createdDev = objectMapper.readTree(createResult.getResponse().getContentAsString());
         long devId = createdDev.get("id").asLong();
 
-        // Duplicate email -> 409 Conflict
+        // Duplicate email -> 409 Conflict with ErrorResponseDTO
         mockMvc.perform(post("/api/v1/developers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -86,7 +86,27 @@ class DevConnectApiIntegrationTests {
                                   "yearsOfExperience": 2.0
                                 }
                                 """))
-                .andExpect(status().isConflict());
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status", is(409)))
+                .andExpect(jsonPath("$.error", is("Conflict")))
+                .andExpect(jsonPath("$.path", is("/api/v1/developers")));
+
+        // Bean Validation error -> 400 Bad Request with field errors map
+        mockMvc.perform(post("/api/v1/developers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "",
+                                  "email": "not-an-email",
+                                  "phoneNumber": "",
+                                  "bio": "",
+                                  "yearsOfExperience": -1
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status", is(400)))
+                .andExpect(jsonPath("$.errors.email", notNullValue()))
+                .andExpect(jsonPath("$.errors.name", notNullValue()));
 
         // Retrieve by ID -> 200 OK
         mockMvc.perform(get("/api/v1/developers/{id}", devId))
@@ -94,9 +114,12 @@ class DevConnectApiIntegrationTests {
                 .andExpect(jsonPath("$.id", is((int) devId)))
                 .andExpect(jsonPath("$.email", is("alice.test@devconnect.io")));
 
-        // Unknown ID -> 404 Not Found
+        // Unknown ID -> 404 Not Found with ErrorResponseDTO
         mockMvc.perform(get("/api/v1/developers/{id}", 999999L))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status", is(404)))
+                .andExpect(jsonPath("$.error", is("Not Found")))
+                .andExpect(jsonPath("$.path", is("/api/v1/developers/999999")));
 
         // List all -> 200 OK
         mockMvc.perform(get("/api/v1/developers"))

@@ -10,7 +10,8 @@ Complete Spring Boot REST API for **DevConnect** built from the Group B starter 
 - **Root Package:** `com.devconnect.DevConnect`
 - **Layers Retained:**
   - `controller/` — HTTP request/response handling and delegation (`DeveloperController`, `ProjectController`, `SkillController`, `HealthController`)
-  - `dto/` — Request and response DTO contracts (`dto/developer`, `dto/project`, `dto/skill`)
+  - `dto/` — Request/response DTO contracts (`dto/developer`, `dto/project`, `dto/skill`, and `ErrorResponseDTO`)
+  - `exception/` — `GlobalExceptionHandler`, `ResourceNotFoundException`, and `DuplicateResourceException`
   - `service/` & `service/Impl/` — Business rules, entity/DTO mapping, duplicate/relationship validation
   - `repository/` — Spring Data JPA repositories with derived queries and custom JPQL (`DeveloperRepository`, `ProjectRepository`, `SkillRepository`)
   - `model/` — JPA entities (`Developer`, `Project`, `ProjectMember`, `Skill`, `MemberRole`, `ProjectStatus`)
