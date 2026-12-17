@@ -105,6 +105,10 @@ class DevConnectApiIntegrationTests {
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status", is(400)))
+                .andExpect(jsonPath("$.error", is("Bad Request")))
+                .andExpect(jsonPath("$.message", is("Validation failed for one or more fields")))
+                .andExpect(jsonPath("$.path", is("/api/v1/developers")))
+                .andExpect(jsonPath("$.timestamp", notNullValue()))
                 .andExpect(jsonPath("$.errors.email", notNullValue()))
                 .andExpect(jsonPath("$.errors.name", notNullValue()));
 

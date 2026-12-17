@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -60,19 +61,25 @@ public class GlobalExceptionHandler {
             MethodArgumentNotValidException ex,
             HttpServletRequest request
     ) {
-        Map<String, String> fieldErrors = new LinkedHashMap<>();
-        for (FieldError fieldError : ex.getBindingResult().getFieldErrors()) {
-            fieldErrors.putIfAbsent(fieldError.getField(), fieldError.getDefaultMessage());
+        Map<String, String> errors = new LinkedHashMap<>();
+        for (ObjectError objectError : ex.getBindingResult().getAllErrors()) {
+            String key = (objectError instanceof FieldError fieldError)
+                    ? fieldError.getField()
+                    : objectError.getObjectName();
+            String errorMessage = objectError.getDefaultMessage() != null
+                    ? objectError.getDefaultMessage()
+                    : "Invalid value";
+            errors.putIfAbsent(key, errorMessage);
         }
 
-        logger.warn("Validation failed for {}: {}", request.getRequestURI(), fieldErrors);
+        logger.warn("Validation failed for {}: {}", request.getRequestURI(), errors);
 
         ErrorResponseDTO response = new ErrorResponseDTO(
                 HttpStatus.BAD_REQUEST.value(),
                 HttpStatus.BAD_REQUEST.getReasonPhrase(),
                 "Validation failed for one or more fields",
                 request.getRequestURI(),
-                fieldErrors
+                errors
         );
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
@@ -114,5 +121,22 @@ public class GlobalExceptionHandler {
         );
 
         return ResponseEntity.status(ex.getStatusCode()).body(response);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponseDTO> handleGenericException(
+            Exception ex,
+            HttpServletRequest request
+    ) {
+        logger.error("Unhandled error for {}", request.getRequestURI(), ex);
+
+        ErrorResponseDTO response = new ErrorResponseDTO(
+                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(),
+                "An unexpected internal error occurred",
+                request.getRequestURI()
+        );
+
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
     }
 }
